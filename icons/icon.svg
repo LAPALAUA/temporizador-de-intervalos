@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Icono de MultiCrono con cuatro cuadrantes de color">
+  <rect width="512" height="512" rx="112" fill="#171a1f"/>
+  <rect x="48" y="48" width="198" height="198" rx="34" fill="#1d5bd6"/>
+  <rect x="266" y="48" width="198" height="198" rx="34" fill="#0f7b4f"/>
+  <rect x="48" y="266" width="198" height="198" rx="34" fill="#eab308"/>
+  <rect x="266" y="266" width="198" height="198" rx="34" fill="#c82829"/>
+  <circle cx="147" cy="147" r="34" fill="none" stroke="#f4f7fc" stroke-width="14"/>
+  <path d="M147 125v24l18 11" fill="none" stroke="#f4f7fc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="365" cy="147" r="34" fill="none" stroke="#f4f7fc" stroke-width="14"/>
+  <path d="M365 125v24l18 11" fill="none" stroke="#f4f7fc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="147" cy="365" r="34" fill="none" stroke="#1d1a14" stroke-width="14"/>
+  <path d="M147 343v24l18 11" fill="none" stroke="#1d1a14" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="365" cy="365" r="34" fill="none" stroke="#f4f7fc" stroke-width="14"/>
+  <path d="M365 343v24l18 11" fill="none" stroke="#f4f7fc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

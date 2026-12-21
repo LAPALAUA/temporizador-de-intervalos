@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171a1f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Temporizador de intervalos multipersona con pantalla dividida en bloques de color, bloqueo táctil, pantalla siempre activa y modo TV.">
+  <title>MultiCrono: temporizador de intervalos por persona</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Host+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script defer src="./js/presets.js"></script>
+  <script defer src="./js/voice-store.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/timer-engine.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#timer-grid">Ir a los temporizadores</a>
+
+  <div class="app-shell">
+    <div id="chrome-drawer" class="chrome-drawer">
+      <header class="topbar">
+      <div class="topbar__brand">
+        <h1 class="brand-name">MultiCrono</h1>
+      </div>
+
+      <div class="stepper" role="group" aria-label="Cantidad de temporizadores">
+        <button type="button" class="icon-btn" id="btn-count-dec" aria-label="Quitar un temporizador">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+          </svg>
+        </button>
+        <output id="count-value" class="stepper__value measured" aria-live="polite" aria-label="Temporizadores activos">4</output>
+        <button type="button" class="icon-btn" id="btn-count-inc" aria-label="Añadir un temporizador">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--primary" id="btn-master-toggle" aria-label="Iniciar todos los temporizadores">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 4l15 8-15 8V4z"/>
+          </svg>
+          <span class="btn__label">Iniciar<span class="btn__label--wide"> todos</span></span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-master-reset" aria-label="Reiniciar todos los temporizadores">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-lock-screen" aria-pressed="false" aria-label="Bloquear pantalla táctil">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn mobile-preview-toggle" id="btn-mobile-preview" aria-pressed="false" aria-label="Alternar vista móvil">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="2" width="12" height="20" rx="2"/>
+            <path d="M12 18h.01"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-tv" aria-label="Modo TV y compartir pantalla">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+        </button>
+        <button type="button" class="btn btn--quiet" id="btn-sessions" aria-label="Abrir sesiones y plantillas">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M3 10h18M9 4v16"/>
+          </svg>
+          <span class="btn__label btn__label--wide">Sesiones</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="utility-bar" role="region" aria-label="Volumen y pantalla activa">
+      <div class="volume-control">
+        <button type="button" class="icon-btn utility-btn" id="btn-mute-toggle" aria-pressed="false" aria-label="Silenciar sonidos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        </button>
+        <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="85" aria-label="Volumen general">
+        <output id="volume-value" class="volume-value measured" for="volume-slider">85%</output>
+      </div>
+
+      <button type="button" class="awake-btn" id="btn-wakelock-toggle" aria-pressed="true" aria-label="Mantener pantalla siempre encendida">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+        <span id="wakelock-label">Pantalla activa</span>
+      </button>
+      </div>
+    </div>
+
+    <div class="chrome-toggle-bar">
+      <button type="button" id="btn-toggle-chrome" class="chrome-toggle-btn" aria-expanded="true" aria-controls="chrome-drawer" aria-label="Ocultar barra de ajustes">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 15l6-6 6 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <main class="workspace">
+      <div id="undo-bar" class="undo-bar" role="status" aria-live="polite" hidden>
+        <span id="undo-message" class="undo-bar__text"></span>
+        <button type="button" class="btn btn--quiet" id="btn-undo">Deshacer</button>
+      </div>
+
+      <section id="timer-grid" class="timer-grid" data-count="4" aria-label="Temporizadores en pantalla">
+        <article class="tile" data-color="cobalt" data-phase="work" data-status="idle">
+          <header class="tile__head">
+            <div class="tile__who">
+              <span class="tile__round-num measured">1 / 6</span>
+              <span class="tile__sound">Campana</span>
+            </div>
+            <h2 class="tile__name">Persona 1</h2>
+            <button type="button" class="tile__btn tile__btn--edit" aria-label="Editar Persona 1">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+              </svg>
+            </button>
+          </header>
+          <div class="tile__middle">
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--prev" aria-label="Fase anterior de Persona 1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5L9 12l10 7V5zM5 5h2v14H5V5z"/></svg>
+            </button>
+            <button type="button" class="tile__face" aria-label="Iniciar o pausar Persona 1">
+              <span class="tile__time">00:40</span>
+            </button>
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--next" aria-label="Siguiente fase de Persona 1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7V5zm12 0h2v14h-2V5z"/></svg>
+            </button>
+          </div>
+          <footer class="tile__foot">
+            <button type="button" class="tile__btn tile__btn--reset" aria-label="Reiniciar Persona 1">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <span class="tile__phase-big">Listo</span>
+            <button type="button" class="tile__fab" aria-label="Iniciar Persona 1">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8V4z"/></svg>
+            </button>
+          </footer>
+          <div class="tile__progress" aria-hidden="true">
+            <div class="tile__progress-bar"></div>
+          </div>
+        </article>
+
+        <article class="tile" data-color="emerald" data-phase="work" data-status="idle">
+          <header class="tile__head">
+            <div class="tile__who">
+              <span class="tile__round-num measured">1 / 6</span>
+              <span class="tile__sound">Pitido agudo</span>
+            </div>
+            <h2 class="tile__name">Persona 2</h2>
+            <button type="button" class="tile__btn tile__btn--edit" aria-label="Editar Persona 2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+              </svg>
+            </button>
+          </header>
+          <div class="tile__middle">
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--prev" aria-label="Fase anterior de Persona 2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5L9 12l10 7V5zM5 5h2v14H5V5z"/></svg>
+            </button>
+            <button type="button" class="tile__face" aria-label="Iniciar o pausar Persona 2">
+              <span class="tile__time">00:40</span>
+            </button>
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--next" aria-label="Siguiente fase de Persona 2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7V5zm12 0h2v14h-2V5z"/></svg>
+            </button>
+          </div>
+          <footer class="tile__foot">
+            <button type="button" class="tile__btn tile__btn--reset" aria-label="Reiniciar Persona 2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <span class="tile__phase-big">Listo</span>
+            <button type="button" class="tile__fab" aria-label="Iniciar Persona 2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8V4z"/></svg>
+            </button>
+          </footer>
+          <div class="tile__progress" aria-hidden="true">
+            <div class="tile__progress-bar"></div>
+          </div>
+        </article>
+
+        <article class="tile" data-color="amber" data-phase="work" data-status="idle">
+          <header class="tile__head">
+            <div class="tile__who">
+              <span class="tile__round-num measured">1 / 6</span>
+              <span class="tile__sound">Gong grave</span>
+            </div>
+            <h2 class="tile__name">Persona 3</h2>
+            <button type="button" class="tile__btn tile__btn--edit" aria-label="Editar Persona 3">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+              </svg>
+            </button>
+          </header>
+          <div class="tile__middle">
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--prev" aria-label="Fase anterior de Persona 3">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5L9 12l10 7V5zM5 5h2v14H5V5z"/></svg>
+            </button>
+            <button type="button" class="tile__face" aria-label="Iniciar o pausar Persona 3">
+              <span class="tile__time">00:40</span>
+            </button>
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--next" aria-label="Siguiente fase de Persona 3">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7V5zm12 0h2v14h-2V5z"/></svg>
+            </button>
+          </div>
+          <footer class="tile__foot">
+            <button type="button" class="tile__btn tile__btn--reset" aria-label="Reiniciar Persona 3">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <span class="tile__phase-big">Listo</span>
+            <button type="button" class="tile__fab" aria-label="Iniciar Persona 3">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8V4z"/></svg>
+            </button>
+          </footer>
+          <div class="tile__progress" aria-hidden="true">
+            <div class="tile__progress-bar"></div>
+          </div>
+        </article>
+
+        <article class="tile" data-color="crimson" data-phase="work" data-status="idle">
+          <header class="tile__head">
+            <div class="tile__who">
+              <span class="tile__round-num measured">1 / 6</span>
+              <span class="tile__sound">Silbato</span>
+            </div>
+            <h2 class="tile__name">Persona 4</h2>
+            <button type="button" class="tile__btn tile__btn--edit" aria-label="Editar Persona 4">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+              </svg>
+            </button>
+          </header>
+          <div class="tile__middle">
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--prev" aria-label="Fase anterior de Persona 4">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5L9 12l10 7V5zM5 5h2v14H5V5z"/></svg>
+            </button>
+            <button type="button" class="tile__face" aria-label="Iniciar o pausar Persona 4">
+              <span class="tile__time">00:40</span>
+            </button>
+            <button type="button" class="tile__btn tile__btn--phase tile__btn--next" aria-label="Siguiente fase de Persona 4">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7V5zm12 0h2v14h-2V5z"/></svg>
+            </button>
+          </div>
+          <footer class="tile__foot">
+            <button type="button" class="tile__btn tile__btn--reset" aria-label="Reiniciar Persona 4">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <span class="tile__phase-big">Listo</span>
+            <button type="button" class="tile__fab" aria-label="Iniciar Persona 4">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8V4z"/></svg>
+            </button>
+          </footer>
+          <div class="tile__progress" aria-hidden="true">
+            <div class="tile__progress-bar"></div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Capa protectora de bloqueo táctil con pulsación larga para desbloquear -->
+  <div id="lock-overlay" class="lock-overlay" hidden>
+    <button type="button" id="btn-unlock-hold" class="lock-pill" aria-label="Mantén pulsado para desbloquear la pantalla">
+      <span class="lock-pill__fill" id="unlock-fill" aria-hidden="true"></span>
+      <span class="lock-pill__text">Mantén para salir</span>
+    </button>
+  </div>
+
+  <!-- Botón flotante discreto para salir del modo pantalla TV -->
+  <button type="button" id="btn-exit-tv" class="exit-tv-btn" hidden aria-label="Salir del modo TV">Salir de TV</button>
+
+  <dialog id="edit-dialog" class="sheet" aria-labelledby="edit-dialog-title">
+    <div class="sheet__head">
+      <h2 id="edit-dialog-title">Editar temporizador</h2>
+      <button type="button" class="icon-btn" id="btn-close-edit" aria-label="Cerrar editor">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="edit-form" class="sheet__form" novalidate>
+      <div class="field">
+        <label class="field__label" for="edit-name">Nombre de la persona o estación</label>
+        <input class="input" id="edit-name" name="name" type="text" maxlength="24" autocomplete="off" required>
+        <p id="edit-name-help" class="field__help" aria-live="polite"></p>
+      </div>
+
+      <fieldset class="fieldset">
+        <legend class="field__label">Color del bloque</legend>
+        <div class="color-picker" id="edit-color-picker">
+          <label class="color-swatch" data-swatch="cobalt">
+            <input type="radio" name="color" value="cobalt">
+            <span class="color-swatch__chip">Cobalto</span>
+          </label>
+          <label class="color-swatch" data-swatch="emerald">
+            <input type="radio" name="color" value="emerald">
+            <span class="color-swatch__chip">Esmeralda</span>
+          </label>
+          <label class="color-swatch" data-swatch="amber">
+            <input type="radio" name="color" value="amber">
+            <span class="color-swatch__chip">Ámbar</span>
+          </label>
+          <label class="color-swatch" data-swatch="crimson">
+            <input type="radio" name="color" value="crimson">
+            <span class="color-swatch__chip">Carmesí</span>
+          </label>
+          <label class="color-swatch" data-swatch="plum">
+            <input type="radio" name="color" value="plum">
+            <span class="color-swatch__chip">Ciruela</span>
+          </label>
+          <label class="color-swatch" data-swatch="teal">
+            <input type="radio" name="color" value="teal">
+            <span class="color-swatch__chip">Cerceta</span>
+          </label>
+          <label class="color-swatch" data-swatch="coral">
+            <input type="radio" name="color" value="coral">
+            <span class="color-swatch__chip">Coral</span>
+          </label>
+          <label class="color-swatch" data-swatch="lime">
+            <input type="radio" name="color" value="lime">
+            <span class="color-swatch__chip">Lima</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="field__label">Tipo de temporizador</legend>
+        <div class="seg">
+          <input type="radio" name="mode" id="mode-interval" value="interval" checked>
+          <label for="mode-interval">Intervalos</label>
+          <input type="radio" name="mode" id="mode-countdown" value="countdown">
+          <label for="mode-countdown">Cuenta atrás</label>
+        </div>
+      </fieldset>
+
+      <div id="fields-interval" class="mode-panel">
+        <div class="field">
+          <span class="field__label">Atajos de intervalo</span>
+          <div class="preset-row" id="interval-presets"></div>
+        </div>
+
+        <div class="time-grid">
+          <div class="time-card">
+            <span class="field__label">Trabajo</span>
+            <div class="time-inputs">
+              <button type="button" class="step-btn" data-adjust="work" data-delta="-5" aria-label="Restar 5 segundos de trabajo">-5 s</button>
+              <label class="mini-field">
+                <span class="mini-field__tag">Min</span>
+                <input class="input input--num measured" id="edit-work-min" type="number" inputmode="numeric" min="0" max="99" value="0">
+              </label>
+              <label class="mini-field">
+                <span class="mini-field__tag">Seg</span>
+                <input class="input input--num measured" id="edit-work-sec" type="number" inputmode="numeric" min="0" max="59" value="40">
+              </label>
+              <button type="button" class="step-btn" data-adjust="work" data-delta="5" aria-label="Sumar 5 segundos de trabajo">+5 s</button>
+            </div>
+          </div>
+
+          <div class="time-card">
+            <span class="field__label">Descanso</span>
+            <div class="time-inputs">
+              <button type="button" class="step-btn" data-adjust="rest" data-delta="-5" aria-label="Restar 5 segundos de descanso">-5 s</button>
+              <label class="mini-field">
+                <span class="mini-field__tag">Min</span>
+                <input class="input input--num measured" id="edit-rest-min" type="number" inputmode="numeric" min="0" max="99" value="0">
+              </label>
+              <label class="mini-field">
+                <span class="mini-field__tag">Seg</span>
+                <input class="input input--num measured" id="edit-rest-sec" type="number" inputmode="numeric" min="0" max="59" value="20">
+              </label>
+              <button type="button" class="step-btn" data-adjust="rest" data-delta="5" aria-label="Sumar 5 segundos de descanso">+5 s</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-row">
+          <div class="field">
+            <label class="field__label" for="edit-rounds">Rondas</label>
+            <div class="time-inputs">
+              <button type="button" class="step-btn" data-adjust="rounds" data-delta="-1" aria-label="Restar una ronda">-1</button>
+              <input class="input input--num measured" id="edit-rounds" type="number" inputmode="numeric" min="1" max="99" value="6">
+              <button type="button" class="step-btn" data-adjust="rounds" data-delta="1" aria-label="Sumar una ronda">+1</button>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="edit-infinite">
+              <span>Rondas infinitas</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="edit-prep">Cuenta previa</label>
+            <select class="input" id="edit-prep">
+              <option value="0">Sin pausa previa</option>
+              <option value="3">3 segundos</option>
+              <option value="5">5 segundos</option>
+              <option value="10">10 segundos</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="edit-time-help" class="field__help" aria-live="polite"></p>
+      </div>
+
+      <div id="fields-countdown" class="mode-panel" hidden>
+        <div class="field">
+          <span class="field__label">Atajos rápidos</span>
+          <div class="preset-row" id="countdown-presets"></div>
+        </div>
+
+        <div class="time-card">
+          <span class="field__label">Duración</span>
+          <div class="time-inputs">
+            <button type="button" class="step-btn" data-adjust="countdown" data-delta="-10" aria-label="Restar 10 segundos">-10 s</button>
+            <label class="mini-field">
+              <span class="mini-field__tag">Min</span>
+              <input class="input input--num measured" id="edit-cd-min" type="number" inputmode="numeric" min="0" max="99" value="1">
+            </label>
+            <label class="mini-field">
+              <span class="mini-field__tag">Seg</span>
+              <input class="input input--num measured" id="edit-cd-sec" type="number" inputmode="numeric" min="0" max="59" value="0">
+            </label>
+            <button type="button" class="step-btn" data-adjust="countdown" data-delta="10" aria-label="Sumar 10 segundos">+10 s</button>
+          </div>
+        </div>
+
+        <p id="edit-countdown-help" class="field__help" aria-live="polite"></p>
+      </div>
+
+      <div class="sound-panel">
+        <div class="field">
+          <label class="field__label" for="edit-sound">Timbre de esta persona</label>
+          <div class="inline-field">
+            <select class="input" id="edit-sound" name="sound"></select>
+            <button type="button" class="btn btn--quiet" id="btn-test-sound">Probar</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="edit-final-count">Cuenta final sonora (segundos, 0 = sin aviso)</label>
+          <div class="time-inputs">
+            <button type="button" class="step-btn" data-adjust="finalCount" data-delta="-1" aria-label="Restar un segundo de cuenta final">-1</button>
+            <input class="input input--num measured" id="edit-final-count" type="number" inputmode="numeric" min="0" max="10" value="3">
+            <button type="button" class="step-btn" data-adjust="finalCount" data-delta="1" aria-label="Sumar un segundo de cuenta final">+1</button>
+          </div>
+        </div>
+
+        <div class="voice-row">
+          <label class="check-row">
+            <input type="checkbox" id="edit-voice">
+            <span>Anunciar cambios con voz</span>
+          </label>
+          <button type="button" class="btn btn--quiet" id="btn-test-voice">Probar voz</button>
+        </div>
+
+        <div id="voice-options-panel" class="voice-options" hidden>
+          <div class="field">
+            <label class="field__label" for="edit-voice-style">Mensaje de voz</label>
+            <select class="input" id="edit-voice-style"></select>
+          </div>
+
+          <div id="voice-custom-fields" class="split-row" hidden>
+            <div class="field">
+              <label class="field__label" for="edit-voice-work-text">Al empezar</label>
+              <input class="input" id="edit-voice-work-text" type="text" maxlength="60" placeholder="Ej. ¡Vamos, {nombre}!" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="field__label" for="edit-voice-rest-text">Al descansar</label>
+              <input class="input" id="edit-voice-rest-text" type="text" maxlength="60" placeholder="Ej. ¡Para, {nombre}!" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="split-row">
+            <div class="field">
+              <label class="field__label" for="edit-voice-work-clip">Audio grabado al empezar</label>
+              <select class="input" id="edit-voice-work-clip">
+                <option value="">Usar mensaje de texto</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="edit-voice-rest-clip">Audio grabado al descansar</label>
+              <select class="input" id="edit-voice-rest-clip">
+                <option value="">Usar mensaje de texto</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="voice-row">
+            <span class="empty-note">Graba frases con tu propia voz y asígnalas a cualquier persona.</span>
+            <button type="button" class="btn btn--quiet" id="btn-open-voice-lib">Grabar o gestionar tu voz</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="sheet__footer">
+        <button type="button" class="btn btn--quiet" id="btn-apply-all">Aplicar tiempos a todos</button>
+        <div class="sheet__footer-end">
+          <button type="button" class="btn btn--quiet btn--danger" id="btn-delete-timer">Quitar</button>
+          <button type="submit" class="btn btn--primary" id="btn-save-timer">Guardar</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="sessions-dialog" class="sheet" aria-labelledby="sessions-dialog-title">
+    <div class="sheet__head">
+      <h2 id="sessions-dialog-title">Sesiones y plantillas</h2>
+      <button type="button" class="icon-btn" id="btn-close-sessions" aria-label="Cerrar sesiones">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet__body">
+      <form id="save-session-form" class="save-session" novalidate>
+        <div class="field">
+          <label class="field__label" for="session-name">Guardar configuración actual</label>
+          <div class="inline-field">
+            <input class="input" id="session-name" name="sessionName" type="text" maxlength="32" placeholder="Ej. Circuito de las 19:00" autocomplete="off" required>
+            <button type="submit" class="btn btn--primary">Guardar actual</button>
+          </div>
+          <p id="session-help" class="field__help" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <section class="session-group" aria-labelledby="saved-sessions-heading">
+        <h3 id="saved-sessions-heading" class="session-group__title">Tus sesiones guardadas</h3>
+        <ul id="saved-sessions-list" class="session-list"></ul>
+        <p id="saved-sessions-empty" class="empty-note">Aún no has guardado ninguna sesión. Guarda el grupo actual para recuperarlo con un toque.</p>
+      </section>
+
+      <section class="session-group" aria-labelledby="template-sessions-heading">
+        <h3 id="template-sessions-heading" class="session-group__title">Plantillas rápidas</h3>
+        <ul id="template-sessions-list" class="session-list"></ul>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="tv-dialog" class="sheet" aria-labelledby="tv-dialog-title">
+    <div class="sheet__head">
+      <h2 id="tv-dialog-title">Compartir en TV</h2>
+      <button type="button" class="icon-btn" id="btn-close-tv" aria-label="Cerrar opciones de TV">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet__body">
+      <section class="tv-block">
+        <p class="empty-note">Oculta los menús y deja los relojes a pantalla completa para verlos desde lejos en cualquier televisor o monitor.</p>
+        <button type="button" class="btn btn--primary" id="btn-enter-tv">Activar modo TV a pantalla completa</button>
+      </section>
+
+      <section id="tv-lan-section" class="session-group" hidden aria-labelledby="tv-lan-heading">
+        <h3 id="tv-lan-heading" class="session-group__title">Ver en una Smart TV del mismo Wi-Fi</h3>
+        <p class="empty-note">Abre esta dirección en el navegador de la televisión. Se sincroniza en vivo con lo que controlas desde tu móvil.</p>
+        <div class="inline-field">
+          <input class="input measured" id="tv-lan-url" type="text" readonly aria-label="Dirección para abrir en la televisión">
+          <button type="button" class="btn btn--quiet" id="btn-copy-tv-url">Copiar enlace</button>
+        </div>
+        <p id="tv-copy-help" class="field__help" aria-live="polite"></p>
+      </section>
+
+      <section class="session-group" aria-labelledby="tv-mirror-heading">
+        <h3 id="tv-mirror-heading" class="session-group__title">Duplicar pantalla desde el móvil</h3>
+        <dl class="guide-list">
+          <div class="guide-list__row">
+            <dt>Android</dt>
+            <dd>Desliza el panel superior, pulsa Enviar o Smart View y elige tu televisión o Chromecast.</dd>
+          </div>
+          <div class="guide-list__row">
+            <dt>iPhone</dt>
+            <dd>Abre el Centro de control, pulsa Duplicar pantalla y selecciona tu televisor compatible con AirPlay.</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="voice-dialog" class="sheet" aria-labelledby="voice-dialog-title">
+    <div class="sheet__head">
+      <h2 id="voice-dialog-title">Biblioteca de tu voz</h2>
+      <button type="button" class="icon-btn" id="btn-close-voice" aria-label="Cerrar biblioteca de voz">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet__body">
+      <div class="field">
+        <label class="field__label" for="clip-name">Nombre de la frase a grabar</label>
+        <input class="input" id="clip-name" type="text" maxlength="32" placeholder="Ej. ¡Vamos, Ana!" autocomplete="off">
+      </div>
+
+      <div class="record-bar">
+        <button type="button" class="btn btn--primary" id="btn-record-clip">Grabar con micrófono</button>
+        <output id="record-timer" class="record-timer measured" aria-live="polite">00:00</output>
+      </div>
+      <p id="voice-record-help" class="field__help" aria-live="polite"></p>
+
+      <section class="session-group" aria-labelledby="voice-clips-heading">
+        <h3 id="voice-clips-heading" class="session-group__title">Tus audios grabados</h3>
+        <ul id="voice-clips-list" class="session-list"></ul>
+        <p id="voice-clips-empty" class="empty-note">Aún no tienes audios grabados. Graba frases cortas (máximo 10 s) y asígnalas a cualquier persona.</p>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>
