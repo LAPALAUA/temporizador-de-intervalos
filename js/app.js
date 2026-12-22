@@ -276,7 +276,7 @@
       if (ev === 'work' || ev === 'rest' || ev === 'prep' || ev === 'finish') {
         if (timer.voiceEnabled) {
           /* Dejar terminar el pitido antes de reproducir el mensaje hablado o grabado */
-          const esperaMs = ev === 'rest' ? 580 : 420;
+          const esperaMs = 580;
           setTimeout(() => {
             Audio.announceEvent(timer, ev);
           }, esperaMs);
