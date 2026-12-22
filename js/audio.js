@@ -8,8 +8,15 @@
   let ruidoBuffer = null;
   let silenciado = false;
   let volumenMaestro = 0.85;
+  let intensidadAudio = 2;
   let colaVoz = [];
   let hablando = false;
+
+  const MULTIPLICADORES_INTENSIDAD = {
+    1: 1.0,
+    2: 2.1,
+    3: 3.4,
+  };
 
   const FRECUENCIAS_CONTEO = {
     beep: 980,
@@ -29,7 +36,8 @@
 
   function aplicarGananciaMaestra() {
     if (masterGain && audioCtx) {
-      masterGain.gain.setValueAtTime(silenciado ? 0 : volumenMaestro, audioCtx.currentTime);
+      const mult = MULTIPLICADORES_INTENSIDAD[intensidadAudio] || 2.1;
+      masterGain.gain.setValueAtTime(silenciado ? 0 : volumenMaestro * mult, audioCtx.currentTime);
     }
   }
 
@@ -38,18 +46,20 @@
     if (!AudioCtx) return null;
     if (!audioCtx) {
       audioCtx = new AudioCtx();
-      compresor = audioCtx.createDynamicsCompressor();
-      compresor.threshold.value = -8;
-      compresor.knee.value = 12;
-      compresor.ratio.value = 4;
-      compresor.attack.value = 0.003;
-      compresor.release.value = 0.12;
-
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = silenciado ? 0 : volumenMaestro;
+      const mult = MULTIPLICADORES_INTENSIDAD[intensidadAudio] || 2.1;
+      masterGain.gain.value = silenciado ? 0 : volumenMaestro * mult;
 
-      compresor.connect(masterGain);
-      masterGain.connect(audioCtx.destination);
+      /* Limitador de seguridad tras la ganancia para maximizar potencia en Bluetooth sin distorsionar */
+      compresor = audioCtx.createDynamicsCompressor();
+      compresor.threshold.value = -3;
+      compresor.knee.value = 4;
+      compresor.ratio.value = 16;
+      compresor.attack.value = 0.002;
+      compresor.release.value = 0.1;
+
+      masterGain.connect(compresor);
+      compresor.connect(audioCtx.destination);
     }
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(function () {});
@@ -58,10 +68,10 @@
   }
 
   function obtenerSalida(ctx) {
-    if (!compresor) {
+    if (!masterGain) {
       obtenerContexto();
     }
-    return compresor || ctx.destination;
+    return masterGain || ctx.destination;
   }
 
   function obtenerRuidoBuffer(ctx) {
@@ -115,6 +125,16 @@
 
   function getVolume() {
     return volumenMaestro;
+  }
+
+  function setIntensity(nivel) {
+    const n = Number.parseInt(nivel, 10);
+    intensidadAudio = [1, 2, 3].includes(n) ? n : 2;
+    aplicarGananciaMaestra();
+  }
+
+  function getIntensity() {
+    return intensidadAudio;
   }
 
   function tocarTono(ctx, opciones) {
@@ -235,15 +255,15 @@
 
     switch (soundId) {
       case 'beep': {
-        /* Doble pitido energético de inicio al empezar trabajo; doble tono descendente en descanso */
+        /* Trabajo: 2 pitidos cortos más intensos; Descanso: 1 pitido largo continuo */
         if (esDescanso) {
-          tocarTono(ctx, { inicio: t0, duracion: 0.14, freq: 920, onda: 'triangle', filtroFreq: 3200, sosten: 0.7, volumen: 0.52 });
-          tocarTono(ctx, { inicio: t0 + 0.18, duracion: 0.28, freq: 680, onda: 'triangle', filtroFreq: 2600, sosten: 0.75, volumen: 0.54 });
+          tocarTono(ctx, { inicio: t0, duracion: 0.56, freq: 860, onda: 'triangle', filtroFreq: 3200, sosten: 0.85, volumen: 0.56 });
+          tocarTono(ctx, { inicio: t0, duracion: 0.56, freq: 860, onda: 'sine', sosten: 0.85, volumen: 0.48 });
         } else {
-          tocarTono(ctx, { inicio: t0, duracion: 0.11, freq: 1180, onda: 'square', filtroFreq: 3600, sosten: 0.75, volumen: 0.42 });
-          tocarTono(ctx, { inicio: t0, duracion: 0.11, freq: 1180, onda: 'sine', sosten: 0.75, volumen: 0.42 });
-          tocarTono(ctx, { inicio: t0 + 0.15, duracion: 0.42, freq: 1520, onda: 'square', filtroFreq: 4200, sosten: 0.8, volumen: 0.45 });
-          tocarTono(ctx, { inicio: t0 + 0.15, duracion: 0.42, freq: 1520, onda: 'sine', sosten: 0.8, volumen: 0.45 });
+          tocarTono(ctx, { inicio: t0, duracion: 0.11, freq: 1380, onda: 'square', filtroFreq: 4000, sosten: 0.78, volumen: 0.48 });
+          tocarTono(ctx, { inicio: t0, duracion: 0.11, freq: 1380, onda: 'sine', sosten: 0.78, volumen: 0.48 });
+          tocarTono(ctx, { inicio: t0 + 0.16, duracion: 0.12, freq: 1480, onda: 'square', filtroFreq: 4200, sosten: 0.8, volumen: 0.52 });
+          tocarTono(ctx, { inicio: t0 + 0.16, duracion: 0.12, freq: 1480, onda: 'sine', sosten: 0.8, volumen: 0.52 });
         }
         break;
       }
@@ -606,6 +626,8 @@
     isMuted,
     setVolume,
     getVolume,
+    setIntensity,
+    getIntensity,
     playEvent,
     playVoiceClip,
     buildVoiceText,

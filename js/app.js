@@ -15,6 +15,7 @@
     timers: [],
     muted: false,
     volume: 0.85,
+    intensity: 2,
     keepAwake: true,
     locked: false,
     tvMode: esEspejoTv,
@@ -49,6 +50,7 @@
     btnMuteToggle: document.getElementById('btn-mute-toggle'),
     volumeSlider: document.getElementById('volume-slider'),
     volumeValue: document.getElementById('volume-value'),
+    btnIntensity: document.getElementById('btn-intensity'),
     btnWakeLock: document.getElementById('btn-wakelock-toggle'),
     wakeLockLabel: document.getElementById('wakelock-label'),
     btnToggleChrome: document.getElementById('btn-toggle-chrome'),
@@ -234,6 +236,7 @@
     Storage.saveState({
       muted: estado.muted,
       volume: estado.volume,
+      intensity: estado.intensity,
       keepAwake: estado.keepAwake,
       timers: estado.timers,
     });
@@ -271,7 +274,13 @@
     eventos.forEach((ev) => {
       Audio.playEvent(timer.sound, ev);
       if (ev === 'work' || ev === 'rest' || ev === 'prep' || ev === 'finish') {
-        Audio.announceEvent(timer, ev);
+        if (timer.voiceEnabled) {
+          /* Dejar terminar el pitido antes de reproducir el mensaje hablado o grabado */
+          const esperaMs = ev === 'rest' ? 580 : 420;
+          setTimeout(() => {
+            Audio.announceEvent(timer, ev);
+          }, esperaMs);
+        }
         if (ev === 'finish') {
           Audio.vibrate([120, 70, 120, 70, 180]);
         } else {
@@ -309,6 +318,13 @@
     dom.btnMuteToggle.setAttribute('aria-pressed', estado.muted ? 'true' : 'false');
     dom.btnMuteToggle.setAttribute('aria-label', estado.muted ? 'Activar sonidos' : 'Silenciar sonidos');
     dom.btnMuteToggle.replaceChildren(crearSvgIcono(estado.muted || pct === 0 ? 'mute-on' : 'mute-off'));
+
+    if (dom.btnIntensity) {
+      const nombresNivel = { 1: 'Normal 1x', 2: 'Alta 2x', 3: 'Máxima 3x' };
+      dom.btnIntensity.textContent = estado.intensity + 'x';
+      dom.btnIntensity.dataset.level = String(estado.intensity);
+      dom.btnIntensity.setAttribute('aria-label', 'Intensidad de sonido: ' + (nombresNivel[estado.intensity] || 'Alta 2x'));
+    }
 
     dom.btnWakeLock.setAttribute('aria-pressed', estado.keepAwake ? 'true' : 'false');
     dom.wakeLockLabel.textContent = estado.keepAwake ? 'Pantalla activa' : 'Bloqueo normal';
@@ -1385,6 +1401,19 @@
       guardarEstado();
     });
 
+    if (dom.btnIntensity) {
+      dom.btnIntensity.addEventListener('click', () => {
+        Audio.unlock();
+        estado.intensity = estado.intensity >= 3 ? 1 : estado.intensity + 1;
+        Audio.setIntensity(estado.intensity);
+        actualizarBarraSuperior();
+        guardarEstado();
+        if (!estado.muted) {
+          Audio.playEvent('beep', 'work');
+        }
+      });
+    }
+
     /* Pantalla siempre encendida */
     dom.btnWakeLock.addEventListener('click', () => {
       estado.keepAwake = !estado.keepAwake;
@@ -1659,16 +1688,19 @@
       estado.timers = guardado.timers;
       estado.muted = guardado.muted;
       estado.volume = guardado.volume;
+      estado.intensity = guardado.intensity || 2;
       estado.keepAwake = guardado.keepAwake;
     } else {
       estado.timers = Presets.createInitialTimers(nUrl || 4);
       estado.muted = false;
       estado.volume = 0.85;
+      estado.intensity = 2;
       estado.keepAwake = true;
     }
 
     estado.sessions = Storage.loadSessions();
     Audio.setVolume(estado.volume);
+    Audio.setIntensity(estado.intensity);
     Audio.setMuted(estado.muted);
 
     renderGrid();

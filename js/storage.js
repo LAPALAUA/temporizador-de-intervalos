@@ -104,11 +104,14 @@
       const timers = datos.timers.slice(0, 8).map((t, idx) => normalizarTemporizador(t, idx, presets));
       const volRaw = Number(datos.volume);
       const volume = Number.isFinite(volRaw) ? Math.max(0, Math.min(1, volRaw)) : 0.85;
+      const intRaw = Number.parseInt(datos.intensity, 10);
+      const intensity = [1, 2, 3].includes(intRaw) ? intRaw : 2;
       const keepAwake = datos.keepAwake !== false;
       return {
         timers,
         muted: Boolean(datos.muted),
         volume,
+        intensity,
         keepAwake,
       };
     } catch {
@@ -121,6 +124,7 @@
       const payload = {
         muted: Boolean(state.muted),
         volume: typeof state.volume === 'number' ? Math.max(0, Math.min(1, state.volume)) : 0.85,
+        intensity: [1, 2, 3].includes(state.intensity) ? state.intensity : 2,
         keepAwake: state.keepAwake !== false,
         timers: state.timers,
       };

@@ -201,6 +201,45 @@ body.is-chrome-hidden .chrome-toggle-btn svg {
   color: var(--color-muted);
 }
 
+.intensity-btn {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 var(--space-xs);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+}
+
+.intensity-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.intensity-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.intensity-btn[data-level="3"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
 .awake-btn {
   position: relative;
   flex: 0 0 auto;
