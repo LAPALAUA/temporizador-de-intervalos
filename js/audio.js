@@ -263,15 +263,16 @@
 
     switch (soundId) {
       case 'beep': {
-        /* Mismo timbre lleno de 860 Hz para todo: 2 pitidos separados en Trabajo; 1 pitido largo en Descanso */
+        /* Exactamente el mismo pitido (mismo tono y misma duración 0.45 s): 1 vez en Descanso, 2 veces en Trabajo */
+        const tocarPitidoUnico = (inicio) => {
+          tocarTono(ctx, { inicio, duracion: 0.45, freq: 860, onda: 'triangle', filtroFreq: 3200, sosten: 0.86, volumen: 0.68 });
+          tocarTono(ctx, { inicio, duracion: 0.45, freq: 860, onda: 'sine', sosten: 0.86, volumen: 0.58 });
+        };
         if (esDescanso) {
-          tocarTono(ctx, { inicio: t0, duracion: 0.56, freq: 860, onda: 'triangle', filtroFreq: 3200, sosten: 0.86, volumen: 0.68 });
-          tocarTono(ctx, { inicio: t0, duracion: 0.56, freq: 860, onda: 'sine', sosten: 0.86, volumen: 0.58 });
+          tocarPitidoUnico(t0);
         } else {
-          tocarTono(ctx, { inicio: t0, duracion: 0.18, freq: 860, onda: 'triangle', filtroFreq: 3200, sosten: 0.84, volumen: 0.68 });
-          tocarTono(ctx, { inicio: t0, duracion: 0.18, freq: 860, onda: 'sine', sosten: 0.84, volumen: 0.58 });
-          tocarTono(ctx, { inicio: t0 + 0.34, duracion: 0.18, freq: 860, onda: 'triangle', filtroFreq: 3200, sosten: 0.84, volumen: 0.68 });
-          tocarTono(ctx, { inicio: t0 + 0.34, duracion: 0.18, freq: 860, onda: 'sine', sosten: 0.84, volumen: 0.58 });
+          tocarPitidoUnico(t0);
+          tocarPitidoUnico(t0 + 0.65);
         }
         break;
       }
