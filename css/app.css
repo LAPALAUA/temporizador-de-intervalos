@@ -1598,6 +1598,12 @@ body.is-tv-mode .timer-grid {
   background: var(--color-paper);
 }
 
+.voice-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
 .record-bar {
   display: flex;
   align-items: center;

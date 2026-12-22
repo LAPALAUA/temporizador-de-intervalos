@@ -29,9 +29,9 @@
   ];
 
   const VOICE_STYLES = [
-    { id: 'energetic', name: 'Motivador ("¡Vamos, {nombre}!")' },
-    { id: 'coach', name: 'Entrenador ("¡Tiempo, {nombre}!")' },
-    { id: 'direct', name: 'Directo ("{nombre}, empieza")' },
+    { id: 'energetic', name: 'Motivador: ¡Vamos, {nombre}! ¡A tope!' },
+    { id: 'coach', name: 'Entrenador: ¡Tiempo, {nombre}! ¡Arranca!' },
+    { id: 'direct', name: 'Directo: {nombre}, empieza' },
     { id: 'custom', name: 'Texto personalizado' },
   ];
 

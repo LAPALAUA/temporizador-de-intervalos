@@ -91,6 +91,8 @@
     btnTestVoice: document.getElementById('btn-test-voice'),
     voiceOptionsPanel: document.getElementById('voice-options-panel'),
     editVoiceStyle: document.getElementById('edit-voice-style'),
+    voicePreviewWork: document.getElementById('voice-preview-work'),
+    voicePreviewRest: document.getElementById('voice-preview-rest'),
     voiceCustomFields: document.getElementById('voice-custom-fields'),
     editVoiceWorkText: document.getElementById('edit-voice-work-text'),
     editVoiceRestText: document.getElementById('edit-voice-rest-text'),
@@ -827,6 +829,16 @@
     if (dom.voiceCustomFields) {
       dom.voiceCustomFields.hidden = dom.editVoiceStyle.value !== 'custom';
     }
+    if (dom.voicePreviewWork && dom.voicePreviewRest) {
+      const simulado = {
+        name: dom.editName.value.trim() || 'Persona',
+        voiceStyle: dom.editVoiceStyle ? dom.editVoiceStyle.value : 'energetic',
+        voiceWorkText: dom.editVoiceWorkText ? dom.editVoiceWorkText.value : '',
+        voiceRestText: dom.editVoiceRestText ? dom.editVoiceRestText.value : '',
+      };
+      dom.voicePreviewWork.textContent = 'Trabajo: "' + Audio.buildVoiceText(simulado, 'work') + '"';
+      dom.voicePreviewRest.textContent = 'Descanso: "' + Audio.buildVoiceText(simulado, 'rest') + '"';
+    }
   }
 
   async function refrescarSelectoresClips(workId, restId) {
@@ -1538,8 +1550,16 @@
         voiceWorkClipId: dom.editVoiceWorkClip ? dom.editVoiceWorkClip.value : '',
         voiceRestClipId: dom.editVoiceRestClip ? dom.editVoiceRestClip.value : '',
       };
-      Audio.announceEvent(pruebaTimer, 'work');
+      if (pruebaTimer.voiceWorkClipId) {
+        Audio.playVoiceClip(pruebaTimer.voiceWorkClipId);
+      } else {
+        Audio.speak(Audio.buildVoiceText(pruebaTimer, 'work'), true);
+      }
     });
+
+    dom.editName.addEventListener('input', actualizarOpcionesVozUI);
+    if (dom.editVoiceWorkText) dom.editVoiceWorkText.addEventListener('input', actualizarOpcionesVozUI);
+    if (dom.editVoiceRestText) dom.editVoiceRestText.addEventListener('input', actualizarOpcionesVozUI);
 
     if (dom.btnOpenVoiceLib) {
       dom.btnOpenVoiceLib.addEventListener('click', async () => {
