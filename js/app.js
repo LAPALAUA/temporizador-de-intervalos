@@ -677,7 +677,7 @@
         if (t.status !== 'running') {
           const evs = Engine.startTimer(t, ahora);
           if (evs.length > 0) {
-            Audio.playEvent(t.sound, evs[0]);
+            dispararEventosAudio(t, evs);
           }
         }
       });

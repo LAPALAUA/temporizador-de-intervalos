@@ -12,6 +12,9 @@
   let intensidadAudio = 2;
   let colaVoz = [];
   let hablando = false;
+  let vozDesbloqueada = false;
+  let utteranceActiva = null;
+  let vozWatchdogId = null;
 
   const MULTIPLICADORES_INTENSIDAD = {
     1: 1.2,
@@ -96,15 +99,28 @@
 
   function unlock() {
     const ctx = obtenerContexto();
-    if (!ctx) return;
-    try {
-      const buffer = ctx.createBuffer(1, 1, 22050);
-      const fuente = ctx.createBufferSource();
-      fuente.buffer = buffer;
-      fuente.connect(ctx.destination);
-      fuente.start(0);
-    } catch {
-      /* Ignoramos si el navegador bloquea antes del gesto */
+    if (ctx) {
+      try {
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const fuente = ctx.createBufferSource();
+        fuente.buffer = buffer;
+        fuente.connect(ctx.destination);
+        fuente.start(0);
+      } catch {
+        /* Ignoramos si el navegador bloquea antes del gesto */
+      }
+    }
+    if (!vozDesbloqueada && global.speechSynthesis && typeof global.SpeechSynthesisUtterance === 'function') {
+      vozDesbloqueada = true;
+      try {
+        global.speechSynthesis.getVoices();
+        const u = new global.SpeechSynthesisUtterance('');
+        u.volume = 0;
+        u.lang = 'es-ES';
+        global.speechSynthesis.speak(u);
+      } catch {
+        /* Ignorar si el dispositivo bloquea síntesis vacía */
+      }
     }
   }
 
@@ -114,6 +130,11 @@
     if (silenciado) {
       colaVoz = [];
       hablando = false;
+      utteranceActiva = null;
+      if (vozWatchdogId) {
+        clearTimeout(vozWatchdogId);
+        vozWatchdogId = null;
+      }
       if (global.speechSynthesis) {
         global.speechSynthesis.cancel();
       }
@@ -465,9 +486,11 @@
 
     const esEsp = enEspanol.filter((v) => v.lang.toLowerCase().includes('es-es'));
     const candidatas = esEsp.length > 0 ? esEsp : enEspanol;
+    const locales = candidatas.filter((v) => v.localService);
+    const grupo = locales.length > 0 ? locales : candidatas;
 
-    const preferida = candidatas.find((v) => /natural|google|online|neural|helena|laura|pablo|monica|jorge/i.test(v.name));
-    return preferida || candidatas[0];
+    const preferida = grupo.find((v) => /natural|google|helena|laura|pablo|monica|jorge|lucia/i.test(v.name));
+    return preferida || grupo[0];
   }
 
   function procesarColaVoz() {
@@ -475,6 +498,14 @@
     if (!global.speechSynthesis || typeof global.SpeechSynthesisUtterance !== 'function') {
       colaVoz = [];
       return;
+    }
+
+    if (global.speechSynthesis.paused) {
+      try {
+        global.speechSynthesis.resume();
+      } catch {
+        /* Ignorar */
+      }
     }
 
     const texto = colaVoz.shift();
@@ -486,22 +517,34 @@
     } else {
       locucion.lang = 'es-ES';
     }
-    locucion.rate = 1.12;
-    locucion.pitch = 1.08;
-    locucion.volume = volumenMaestro;
+    locucion.rate = 1.08;
+    locucion.pitch = 1.06;
+    locucion.volume = 1;
 
+    /* Guardar referencia activa y watchdog para evitar que Android/Chrome congele la cola */
+    utteranceActiva = locucion;
     hablando = true;
+
     const finalizar = function () {
+      if (vozWatchdogId) {
+        clearTimeout(vozWatchdogId);
+        vozWatchdogId = null;
+      }
+      if (utteranceActiva === locucion) {
+        utteranceActiva = null;
+      }
       hablando = false;
       procesarColaVoz();
     };
+
     locucion.onend = finalizar;
     locucion.onerror = finalizar;
+    vozWatchdogId = setTimeout(finalizar, 4500);
 
     try {
       global.speechSynthesis.speak(locucion);
     } catch {
-      hablando = false;
+      finalizar();
     }
   }
 
