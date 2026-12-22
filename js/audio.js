@@ -591,44 +591,42 @@
 
   function buildVoiceText(timer, eventType) {
     const nombre = (timer && timer.name) || 'Equipo';
-    const estilo = (timer && timer.voiceStyle) || 'energetic';
+    const Presets = global.MultiCronoPresets;
 
-    if (estilo === 'custom') {
-      const tpl = eventType === 'rest'
-        ? (timer.voiceRestText || '').trim()
-        : (timer.voiceWorkText || '').trim();
-      if (tpl) {
-        return tpl.replace(/\{nombre\}/gi, nombre);
+    if (eventType === 'prep') {
+      return nombre + ', prepárate';
+    }
+    if (eventType === 'finish') {
+      return nombre + ', terminado';
+    }
+
+    if (eventType === 'rest') {
+      const restId = (timer && timer.voiceRestPreset) || 'descanso';
+      if (restId === 'custom') {
+        const customRest = (timer.voiceRestText || '').trim();
+        if (customRest) return customRest.replace(/\{nombre\}/gi, nombre);
+      }
+      if (Presets && Array.isArray(Presets.VOICE_REST_PRESETS)) {
+        const encontrado = Presets.VOICE_REST_PRESETS.find((p) => p.id === restId);
+        if (encontrado && encontrado.template) {
+          return encontrado.template.replace(/\{nombre\}/gi, nombre);
+        }
+      }
+      return nombre + ', descanso';
+    }
+
+    const workId = (timer && timer.voiceWorkPreset) || 'empieza';
+    if (workId === 'custom') {
+      const customWork = (timer.voiceWorkText || '').trim();
+      if (customWork) return customWork.replace(/\{nombre\}/gi, nombre);
+    }
+    if (Presets && Array.isArray(Presets.VOICE_WORK_PRESETS)) {
+      const encontrado = Presets.VOICE_WORK_PRESETS.find((p) => p.id === workId);
+      if (encontrado && encontrado.template) {
+        return encontrado.template.replace(/\{nombre\}/gi, nombre);
       }
     }
-
-    if (estilo === 'coach') {
-      const mapaCoach = {
-        prep: '¡Prepárate, ' + nombre + '!',
-        work: '¡Tiempo, ' + nombre + '! ¡Arranca!',
-        rest: '¡Para, ' + nombre + '! ¡Recupera!',
-        finish: '¡Muy bien, ' + nombre + '! ¡Terminado!',
-      };
-      return mapaCoach[eventType] || '';
-    }
-
-    if (estilo === 'direct') {
-      const mapaDirect = {
-        prep: nombre + ', prepárate',
-        work: nombre + ', empieza',
-        rest: nombre + ', descanso',
-        finish: nombre + ', terminado',
-      };
-      return mapaDirect[eventType] || '';
-    }
-
-    const mapaEnergetic = {
-      prep: '¡Listos, ' + nombre + '!',
-      work: '¡Vamos, ' + nombre + '! ¡A tope!',
-      rest: '¡Bien, ' + nombre + '! ¡Descansa!',
-      finish: '¡Conseguido, ' + nombre + '! ¡Buen trabajo!',
-    };
-    return mapaEnergetic[eventType] || '';
+    return nombre + ', empieza';
   }
 
   function announceEvent(timer, eventType) {

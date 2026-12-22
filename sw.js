@@ -1,5 +1,5 @@
 /* Service Worker de MultiCrono para funcionamiento 100 % sin conexión */
-const CACHE_NAME = 'multicrono-v21';
+const CACHE_NAME = 'multicrono-v22';
 
 const RECURSOS_LOCALES = [
   './',

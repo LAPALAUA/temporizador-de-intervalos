@@ -28,6 +28,23 @@
     { id: 'chime', name: 'Acorde cristal' },
   ];
 
+  const VOICE_WORK_PRESETS = [
+    { id: 'empieza', label: '{nombre}, empieza', template: '{nombre}, empieza' },
+    { id: 'vamos', label: '¡Vamos, {nombre}!', template: '¡Vamos, {nombre}!' },
+    { id: 'atope', label: '¡Vamos, {nombre}! ¡A tope!', template: '¡Vamos, {nombre}! ¡A tope!' },
+    { id: 'arranca', label: '¡Tiempo, {nombre}! ¡Arranca!', template: '¡Tiempo, {nombre}! ¡Arranca!' },
+    { id: 'custom', label: 'Texto personalizado', template: '' },
+  ];
+
+  const VOICE_REST_PRESETS = [
+    { id: 'descanso', label: '{nombre}, descanso', template: '{nombre}, descanso' },
+    { id: 'termina', label: '{nombre}, termina', template: '{nombre}, termina' },
+    { id: 'acaba', label: '{nombre}, acaba', template: '{nombre}, acaba' },
+    { id: 'descansa', label: '¡Bien, {nombre}! ¡Descansa!', template: '¡Bien, {nombre}! ¡Descansa!' },
+    { id: 'para', label: '¡Para, {nombre}! ¡Recupera!', template: '¡Para, {nombre}! ¡Recupera!' },
+    { id: 'custom', label: 'Texto personalizado', template: '' },
+  ];
+
   const VOICE_STYLES = [
     { id: 'energetic', name: 'Motivador: ¡Vamos, {nombre}! ¡A tope!' },
     { id: 'coach', name: 'Entrenador: ¡Tiempo, {nombre}! ¡Arranca!' },
@@ -135,7 +152,9 @@
       countdownBeeps: true,
       finalCount: 3,
       voiceEnabled: false,
-      voiceStyle: 'energetic',
+      voiceStyle: 'direct',
+      voiceWorkPreset: 'empieza',
+      voiceRestPreset: 'descanso',
       voiceWorkText: '',
       voiceRestText: '',
       voiceWorkClipId: '',
@@ -188,6 +207,8 @@
     COLORS,
     SOUNDS,
     VOICE_STYLES,
+    VOICE_WORK_PRESETS,
+    VOICE_REST_PRESETS,
     INTERVAL_PRESETS,
     COUNTDOWN_PRESETS,
     TEMPLATES,

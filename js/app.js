@@ -90,10 +90,12 @@
     editVoice: document.getElementById('edit-voice'),
     btnTestVoice: document.getElementById('btn-test-voice'),
     voiceOptionsPanel: document.getElementById('voice-options-panel'),
-    editVoiceStyle: document.getElementById('edit-voice-style'),
+    editVoiceWorkPreset: document.getElementById('edit-voice-work-preset'),
+    editVoiceRestPreset: document.getElementById('edit-voice-rest-preset'),
+    btnTestVoiceWork: document.getElementById('btn-test-voice-work'),
+    btnTestVoiceRest: document.getElementById('btn-test-voice-rest'),
     voicePreviewWork: document.getElementById('voice-preview-work'),
     voicePreviewRest: document.getElementById('voice-preview-rest'),
-    voiceCustomFields: document.getElementById('voice-custom-fields'),
     editVoiceWorkText: document.getElementById('edit-voice-work-text'),
     editVoiceRestText: document.getElementById('edit-voice-rest-text'),
     editVoiceWorkClip: document.getElementById('edit-voice-work-clip'),
@@ -826,18 +828,23 @@
   function actualizarOpcionesVozUI() {
     if (!dom.voiceOptionsPanel) return;
     dom.voiceOptionsPanel.hidden = !dom.editVoice.checked;
-    if (dom.voiceCustomFields) {
-      dom.voiceCustomFields.hidden = dom.editVoiceStyle.value !== 'custom';
-    }
+
+    const workId = dom.editVoiceWorkPreset ? dom.editVoiceWorkPreset.value : 'empieza';
+    const restId = dom.editVoiceRestPreset ? dom.editVoiceRestPreset.value : 'descanso';
+
+    if (dom.editVoiceWorkText) dom.editVoiceWorkText.hidden = workId !== 'custom';
+    if (dom.editVoiceRestText) dom.editVoiceRestText.hidden = restId !== 'custom';
+
     if (dom.voicePreviewWork && dom.voicePreviewRest) {
       const simulado = {
         name: dom.editName.value.trim() || 'Persona',
-        voiceStyle: dom.editVoiceStyle ? dom.editVoiceStyle.value : 'energetic',
+        voiceWorkPreset: workId,
+        voiceRestPreset: restId,
         voiceWorkText: dom.editVoiceWorkText ? dom.editVoiceWorkText.value : '',
         voiceRestText: dom.editVoiceRestText ? dom.editVoiceRestText.value : '',
       };
-      dom.voicePreviewWork.textContent = 'Trabajo: "' + Audio.buildVoiceText(simulado, 'work') + '"';
-      dom.voicePreviewRest.textContent = 'Descanso: "' + Audio.buildVoiceText(simulado, 'rest') + '"';
+      dom.voicePreviewWork.textContent = 'Dirá: "' + Audio.buildVoiceText(simulado, 'work') + '"';
+      dom.voicePreviewRest.textContent = 'Dirá: "' + Audio.buildVoiceText(simulado, 'rest') + '"';
     }
   }
 
@@ -1038,13 +1045,22 @@
       dom.editSound.appendChild(opt);
     });
 
-    if (dom.editVoiceStyle && Array.isArray(Presets.VOICE_STYLES)) {
-      dom.editVoiceStyle.replaceChildren();
-      Presets.VOICE_STYLES.forEach((vs) => {
+    if (dom.editVoiceWorkPreset && Array.isArray(Presets.VOICE_WORK_PRESETS)) {
+      dom.editVoiceWorkPreset.replaceChildren();
+      Presets.VOICE_WORK_PRESETS.forEach((vp) => {
         const opt = document.createElement('option');
-        opt.value = vs.id;
-        opt.textContent = vs.name;
-        dom.editVoiceStyle.appendChild(opt);
+        opt.value = vp.id;
+        opt.textContent = vp.label;
+        dom.editVoiceWorkPreset.appendChild(opt);
+      });
+    }
+    if (dom.editVoiceRestPreset && Array.isArray(Presets.VOICE_REST_PRESETS)) {
+      dom.editVoiceRestPreset.replaceChildren();
+      Presets.VOICE_REST_PRESETS.forEach((vp) => {
+        const opt = document.createElement('option');
+        opt.value = vp.id;
+        opt.textContent = vp.label;
+        dom.editVoiceRestPreset.appendChild(opt);
       });
     }
 
@@ -1130,8 +1146,9 @@
     const avisoSeg = typeof timer.finalCount === 'number' ? timer.finalCount : (timer.countdownBeeps === false ? 0 : 3);
     dom.editFinalCount.value = String(avisoSeg);
     dom.editVoice.checked = Boolean(timer.voiceEnabled);
-    if (dom.editVoiceStyle) {
-      dom.editVoiceStyle.value = timer.voiceStyle || 'energetic';
+    if (dom.editVoiceWorkPreset) {
+      dom.editVoiceWorkPreset.value = timer.voiceWorkPreset || 'empieza';
+      dom.editVoiceRestPreset.value = timer.voiceRestPreset || 'descanso';
       dom.editVoiceWorkText.value = timer.voiceWorkText || '';
       dom.editVoiceRestText.value = timer.voiceRestText || '';
       actualizarOpcionesVozUI();
@@ -1161,7 +1178,8 @@
     const finalCount = Math.max(0, Math.min(10, Number.parseInt(dom.editFinalCount.value || '0', 10) || 0));
     const countdownBeeps = finalCount > 0;
     const voiceEnabled = dom.editVoice.checked;
-    const voiceStyle = dom.editVoiceStyle ? dom.editVoiceStyle.value : 'energetic';
+    const voiceWorkPreset = dom.editVoiceWorkPreset ? dom.editVoiceWorkPreset.value : 'empieza';
+    const voiceRestPreset = dom.editVoiceRestPreset ? dom.editVoiceRestPreset.value : 'descanso';
     const voiceWorkText = dom.editVoiceWorkText ? dom.editVoiceWorkText.value.trim().slice(0, 60) : '';
     const voiceRestText = dom.editVoiceRestText ? dom.editVoiceRestText.value.trim().slice(0, 60) : '';
     const voiceWorkClipId = dom.editVoiceWorkClip ? dom.editVoiceWorkClip.value : '';
@@ -1180,7 +1198,7 @@
         return null;
       }
       dom.editTimeHelp.textContent = '';
-      return { name: nombre, color, mode: modo, workSec, restSec, rounds, infiniteRounds, prepSec, sound, finalCount, countdownBeeps, voiceEnabled, voiceStyle, voiceWorkText, voiceRestText, voiceWorkClipId, voiceRestClipId };
+      return { name: nombre, color, mode: modo, workSec, restSec, rounds, infiniteRounds, prepSec, sound, finalCount, countdownBeeps, voiceEnabled, voiceWorkPreset, voiceRestPreset, voiceWorkText, voiceRestText, voiceWorkClipId, voiceRestClipId };
     }
 
     const countdownSec = leerMinSeg(dom.editCdMin, dom.editCdSec);
@@ -1190,7 +1208,7 @@
       return null;
     }
     dom.editCountdownHelp.textContent = '';
-    return { name: nombre, color, mode: modo, countdownSec, sound, finalCount, countdownBeeps, voiceEnabled, voiceStyle, voiceWorkText, voiceRestText, voiceWorkClipId, voiceRestClipId };
+    return { name: nombre, color, mode: modo, countdownSec, sound, finalCount, countdownBeeps, voiceEnabled, voiceWorkPreset, voiceRestPreset, voiceWorkText, voiceRestText, voiceWorkClipId, voiceRestClipId };
   }
 
   function aplicarCambiosEditor(e) {
@@ -1493,7 +1511,7 @@
         if (!estado.muted) {
           Audio.playEvent(dom.editSound.value, 'work');
         }
-      } else if (e.target === dom.editVoice || e.target === dom.editVoiceStyle) {
+      } else if (e.target === dom.editVoice || e.target === dom.editVoiceWorkPreset || e.target === dom.editVoiceRestPreset) {
         actualizarOpcionesVozUI();
       }
     });
@@ -1534,7 +1552,7 @@
       Audio.playEvent(dom.editSound.value, 'work');
     });
 
-    dom.btnTestVoice.addEventListener('click', () => {
+    const probarFaseVoz = (fase) => {
       Audio.unlock();
       if (estado.muted) {
         estado.muted = false;
@@ -1544,18 +1562,24 @@
       const pruebaTimer = {
         name: dom.editName.value.trim() || 'Persona',
         voiceEnabled: true,
-        voiceStyle: dom.editVoiceStyle ? dom.editVoiceStyle.value : 'energetic',
+        voiceWorkPreset: dom.editVoiceWorkPreset ? dom.editVoiceWorkPreset.value : 'empieza',
+        voiceRestPreset: dom.editVoiceRestPreset ? dom.editVoiceRestPreset.value : 'descanso',
         voiceWorkText: dom.editVoiceWorkText ? dom.editVoiceWorkText.value : '',
         voiceRestText: dom.editVoiceRestText ? dom.editVoiceRestText.value : '',
         voiceWorkClipId: dom.editVoiceWorkClip ? dom.editVoiceWorkClip.value : '',
         voiceRestClipId: dom.editVoiceRestClip ? dom.editVoiceRestClip.value : '',
       };
-      if (pruebaTimer.voiceWorkClipId) {
-        Audio.playVoiceClip(pruebaTimer.voiceWorkClipId);
+      const clipId = fase === 'rest' ? pruebaTimer.voiceRestClipId : pruebaTimer.voiceWorkClipId;
+      if (clipId) {
+        Audio.playVoiceClip(clipId);
       } else {
-        Audio.speak(Audio.buildVoiceText(pruebaTimer, 'work'), true);
+        Audio.speak(Audio.buildVoiceText(pruebaTimer, fase), true);
       }
-    });
+    };
+
+    dom.btnTestVoice.addEventListener('click', () => probarFaseVoz('work'));
+    if (dom.btnTestVoiceWork) dom.btnTestVoiceWork.addEventListener('click', () => probarFaseVoz('work'));
+    if (dom.btnTestVoiceRest) dom.btnTestVoiceRest.addEventListener('click', () => probarFaseVoz('rest'));
 
     dom.editName.addEventListener('input', actualizarOpcionesVozUI);
     if (dom.editVoiceWorkText) dom.editVoiceWorkText.addEventListener('input', actualizarOpcionesVozUI);

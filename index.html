@@ -484,23 +484,23 @@
 
         <div id="voice-options-panel" class="voice-options" hidden>
           <div class="field">
-            <label class="field__label" for="edit-voice-style">Mensaje de voz</label>
-            <select class="input" id="edit-voice-style"></select>
-            <div id="voice-preview-box" class="voice-preview">
-              <span id="voice-preview-work" class="empty-note"></span>
-              <span id="voice-preview-rest" class="empty-note"></span>
+            <label class="field__label" for="edit-voice-work-preset">Frase al empezar (Trabajo)</label>
+            <div class="inline-field">
+              <select class="input" id="edit-voice-work-preset"></select>
+              <button type="button" class="btn btn--quiet" id="btn-test-voice-work">Probar</button>
             </div>
+            <input class="input" id="edit-voice-work-text" type="text" maxlength="60" placeholder="Ej. ¡Vamos, {nombre}!" autocomplete="off" hidden>
+            <span id="voice-preview-work" class="empty-note"></span>
           </div>
 
-          <div id="voice-custom-fields" class="split-row" hidden>
-            <div class="field">
-              <label class="field__label" for="edit-voice-work-text">Al empezar</label>
-              <input class="input" id="edit-voice-work-text" type="text" maxlength="60" placeholder="Ej. ¡Vamos, {nombre}!" autocomplete="off">
+          <div class="field">
+            <label class="field__label" for="edit-voice-rest-preset">Frase al descansar o acabar</label>
+            <div class="inline-field">
+              <select class="input" id="edit-voice-rest-preset"></select>
+              <button type="button" class="btn btn--quiet" id="btn-test-voice-rest">Probar</button>
             </div>
-            <div class="field">
-              <label class="field__label" for="edit-voice-rest-text">Al descansar</label>
-              <input class="input" id="edit-voice-rest-text" type="text" maxlength="60" placeholder="Ej. ¡Para, {nombre}!" autocomplete="off">
-            </div>
+            <input class="input" id="edit-voice-rest-text" type="text" maxlength="60" placeholder="Ej. {nombre}, termina" autocomplete="off" hidden>
+            <span id="voice-preview-rest" class="empty-note"></span>
           </div>
 
           <div class="split-row">
