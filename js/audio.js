@@ -532,7 +532,19 @@
   function speak(text, inmediato) {
     if (silenciado || !text) return;
     if (inmediato) {
-      limpiarColaVoz();
+      const ocupado = global.speechSynthesis && (global.speechSynthesis.speaking || global.speechSynthesis.pending);
+      if (ocupado) {
+        limpiarColaVoz();
+        setTimeout(() => {
+          if (!silenciado) {
+            colaVoz.push(text);
+            procesarColaVoz();
+          }
+        }, 80);
+        return;
+      }
+      colaVoz = [];
+      hablando = false;
     } else if (colaVoz.length >= 6) {
       colaVoz.shift();
     }
